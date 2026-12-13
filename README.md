@@ -20,16 +20,21 @@ be done from a terminal, without opening any window.
 ## Quick start
 
 ```console
-$ scrinium --dry-run                 # what would happen, nothing is moved
-$ scrinium --once                    # sort once
-$ scrinium --history                 # what the last runs did
-$ scrinium --undo 20261213-101500-abc  # take one run back
-$ scrinium --stats                   # lifetime numbers
-$ scrinium catalog install downloadsorter
-$ scrinium tool downloadsorter start
+$ scrinium                          # sort the downloads folder once
+$ scrinium run dry                  # show what would happen, move nothing
+$ scrinium settings                 # every setting and its value
+$ scrinium catalog list             # what can be installed, what is on
+$ scrinium catalog install scr_downloads
+$ scrinium tool scr_downloads       # that tool's settings and commands
+$ scrinium run scr_downloads        # run it now
+$ scrinium history                  # what the last runs did
+$ scrinium undo 20261213-101500-abc # take one run back
+$ scrinium commands                 # every command, everything above
 ```
 
-`scrinium` without arguments sorts once, like `--once`.
+No window is involved: each of these works in a terminal, over SSH, and with
+the network switched off. `scrinium` without arguments sorts once, like
+`--once`.
 
 ---
 
@@ -51,113 +56,193 @@ works on a throwaway file.
 
 ## The big command table
 
-### Sorting (top-level flags)
+Every row works in a terminal, offline, without a window. Column output is for
+people; add `--json` and the same command prints only JSON for scripts and
+agents.
 
-| Command | What it does | Example |
-| --- | --- | --- |
-| `scrinium` | sort once, using the saved settings | `scrinium` |
-| `--once` | same thing, explicit | `scrinium --once` |
-| `--dry-run` | show the plan, move nothing | `scrinium --dry-run` |
-| `--source DIR`, `-s DIR` | use another download folder for this run | `scrinium -s ~/tmp/inbox` |
-| `--lang de\|en` | message language for this run | `scrinium --lang en` |
-| `--min-age SEC` | only move files older than SEC seconds | `scrinium --min-age 300` |
-| `--recursive` | also sort files in subfolders | `scrinium --recursive` |
-| `--collide POLICY` | what to do when the target name is taken: `skip`, `rename` or `replace` | `scrinium --collide skip` |
-| `--category KEY`, `-c KEY` | only this category, repeatable | `scrinium -c image -c video` |
-| `--json` | machine readable output | `scrinium --dry-run --json` |
-| `--history` | list the last 20 runs and exit | `scrinium --history` |
-| `--undo RUN_ID` | undo one run and exit | `scrinium --undo 20261213-101500-abc` |
-| `--stats` | lifetime statistics and exit | `scrinium --stats` |
-| `--check-update` | ask GitHub for a newer Scrinium and exit | `scrinium --check-update` |
-| `--version`, `-V` | print the version and exit | `scrinium -V` |
-| `--help`, `-h` | list all flags | `scrinium --help` |
-
-### `scrinium config` — settings
-
-| Command | What it does | Example |
-| --- | --- | --- |
-| `config` / `config show` | print the current settings and the file used | `scrinium config show` |
-| `config show --json` | the same as one JSON object | `scrinium config show --json` |
-| `config set KEY=VALUE…` | write one or more settings | `scrinium config set language=en downloads_min_age=60` |
-| `config path` | print the path of `config.json` | `scrinium config path` |
-
-Editable keys for `config set`:
-
-| Key | Type | Meaning |
-| --- | --- | --- |
-| `language` | `de` or `en` | message language |
-| `downloads_folder` | path | the folder that gets sorted |
-| `downloads_interval` | number | minutes between automatic runs |
-| `downloads_on_new_files` | `true` / `false` | run when new files arrive |
-| `downloads_min_age` | number | seconds a file must be untouched |
-| `downloads_auto_apply` | `true` / `false` | move without asking |
-
-`rules`, `own_tools` and `tools_enabled` are *not* editable here; they have
-their own commands (see below) and `config set` says so with exit code 2.
-
-### `scrinium rules` — custom extensions
-
-| Command | What it does | Example |
-| --- | --- | --- |
-| `rules` / `rules list` | list your own extension rules | `scrinium rules` |
-| `rules add KIND VALUE [TARGET]` | add a rule, `TARGET` defaults to `other` | `scrinium rules add ext pdf doc` |
-| `rules remove KIND VALUE` | delete a rule | `scrinium rules remove ext pdf` |
-| `rules targets` | list every valid target key | `scrinium rules targets` |
-
-`KIND` is `ext` (a file extension, with or without the dot) or `pattern` (a glob like `*.zip` or `project_*`). `TARGET` must be one of
-`image, video, music, audio, doc, sheet, slides, book, archive, disk, app,
-code, font, design, model3d, game, other, !skip`. `!skip` means *leave this
-file alone*. An unknown target exits with code 2 and prints the list, so a typo
-never writes a broken rule.
-
-### `scrinium tools` — installed tools
-
-| Command | What it does | Example |
-| --- | --- | --- |
-| `tools` / `tools list` | list installed tools and whether they are on | `scrinium tools list` |
-| `tools list --json` | the same as JSON | `scrinium tools list --json` |
-| `tools install PATH` | install a local `.tool` package | `scrinium tools install ./mytool.tool` |
-| `tools pack FOLDER [--out FILE] [--version X]` | build a `.tool` package from a folder | `scrinium tools pack ./mytool --version 1.0.0` |
-| `tools enable ID` | turn a tool on | `scrinium tools enable downloadsorter` |
-| `tools disable ID` | turn a tool off, files stay | `scrinium tools disable downloadsorter` |
-| `tools remove ID [--purge]` | uninstall, `--purge` deletes the folder too | `scrinium tools remove downloadsorter --purge` |
-
-### `scrinium catalog` — the online list
-
-| Command | What it does | Example |
-| --- | --- | --- |
-| `catalog` / `catalog --json` | list the tools published in `SCR_index` | `scrinium catalog` |
-| `catalog install ID` | download, check and install a published tool | `scrinium catalog install downloadsorter` |
-| `catalog install ID` on an installed tool | refuses with `already_installed`, exit 1; remove it first to update | `scrinium tools remove downloadsorter && scrinium catalog install downloadsorter` |
-
-`catalog` needs internet. When it cannot reach GitHub it exits with code 1 and
-prints the reason on stderr.
-
-### `scrinium tool` — run a tool
-
-| Command | What it does | Example |
-| --- | --- | --- |
-| `tool ID ACTION [ARGS…]` | call any function of a tool by name | `scrinium tool downloadsorter check` |
-| `tool ID start` | run the tool's main action | `scrinium tool downloadsorter start` |
-| `tool ID preview` | ask the tool what it would do | `scrinium tool downloadsorter preview` |
-| `tool ID history [N]` | the tool's own run list | `scrinium tool downloadsorter history 5` |
-| `tool ID undo RUN_ID` | undo one of the tool's runs | `scrinium tool downloadsorter undo 20261213-101500-abc` |
-| `tool ID ACTION --json` | raw result as JSON | `scrinium tool downloadsorter check --json` |
-
-`ACTION` is literally the name of a function inside the tool, so every command
-a tool author writes is reachable from the console without any registry. The
-old German name `starte` still works as an alias for `start`.
-
-Real output:
+### Sorting and runs
 
 ```console
-$ scrinium tools list
-    on   downloadsorter       downloadsorter               user
-$ scrinium tool downloadsorter check
-ok
-$ scrinium tools disable downloadsorter
-downloadsorter disabled
+$ scrinium                       sort once, like --once
+$ scrinium run                   run every enabled tool
+$ scrinium run scr_downloads     run one tool
+$ scrinium run dry               show what every enabled tool would do
+$ scrinium run dry scr_downloads preview one tool
+$ scrinium run scr_downloads limit=5    run with a setting for this run only
+$ scrinium run scr_downloads action=u1  press one button the tool offered
 ```
+
+`run dry` calls the tool's `preview()` when it has one, otherwise `start()`
+with `dry=True`. Nothing is moved in a dry run. Settings saved with
+`scrinium tool <id>` are applied automatically; settings written on the `run`
+line win.
+
+| Command | Does |
+| --- | --- |
+| `scrinium` / `scrinium --once` | sort the downloads folder once |
+| `scrinium --dry-run` | sort nothing, print the plan |
+| `scrinium --history` | list finished runs |
+| `scrinium --undo <run id>` | put back what one run moved |
+| `scrinium --stats` | lifetime counters |
+| `scrinium history` / `undo <id>` / `stats` | the same, as subcommands; the labels follow the language setting |
+| `scrinium folder` | print the downloads folder |
+| `scrinium folder open` | open it in the file manager |
+| `scrinium path` | print the config file path |
+
+### `scrinium settings` — the app itself
+
+```console
+$ scrinium settings                      show everything
+$ scrinium settings theme dark           one value
+$ scrinium settings min-age 60 auto on   several at once
+$ scrinium settings language=german      key=value works too
+$ scrinium settings --json               machine readable
+```
+
+```console
+$ scrinium settings
+  SETTING                 VALUE
+  language                de
+  theme                   dark
+  downloads_folder        /home/you/Downloads
+  downloads_interval      30
+  downloads_on_new_files  True
+  downloads_min_age       30
+  downloads_auto_apply    False
+  rules                   2
+  tools                   1
+
+file  /home/you/.config/scrinium/config.json
+```
+
+| Setting | Meaning | Short form |
+| --- | --- | --- |
+| `language` | `de` or `en` | `lang` |
+| `theme` | `system`, `dark` or `light` | — |
+| `downloads_folder` | folder to watch and sort | `folder` |
+| `downloads_interval` | seconds between scans | `interval` |
+| `downloads_on_new_files` | react to new files | `on-new` |
+| `downloads_min_age` | ignore files younger than N seconds | `min-age` |
+| `downloads_auto_apply` | sort without asking | `auto` |
+
+Bad values are refused before anything is written: `settings theme pink` exits
+`2` and touches nothing. `scrinium config show` still works as the old name.
+
+### `scrinium rules` — where files go
+
+A rule sends a file to one **category**, not to a path. Categories are the same
+ones the sorter already uses.
+
+```console
+$ scrinium rules                                    list the rules
+$ scrinium rules add ext .zip archive               every .zip into the archive category
+$ scrinium rules add pattern "^invoice" doc         names starting with invoice into doc
+$ scrinium rules add ext .zip                       no target: sort the usual way
+$ scrinium rules remove ext .zip                    drop one
+$ scrinium rules targets                            the categories you may use
+```
+
+```console
+$ scrinium rules
+  KIND     VALUE  GOES TO
+  ext      .zip   archive
+  pattern  ^inv   doc
+
+$ scrinium rules add ext .pdf doc
+added ext .pdf -> doc
+$ scrinium rules remove ext .pdf
+removed ext .pdf
+```
+
+`targets` prints every category plus `!skip`, which leaves the file where it
+is. An unknown target is refused with the list of valid ones, so a typo cannot
+silently invent a folder.
+
+### `scrinium catalog` — what can be installed
+
+```console
+$ scrinium catalog list                  the whole list, merged with what you have
+$ scrinium catalog list available        only what is not installed yet
+$ scrinium catalog list enabled          one line: Enabled: a, b
+$ scrinium catalog list disabled         one line: Disabled: c
+$ scrinium catalog install scr_downloads from the catalogue
+$ scrinium catalog install ./mytool.tool from a file you built
+$ scrinium catalog enable scr_downloads  switch on
+$ scrinium catalog disable scr_downloads switch off
+$ scrinium catalog uninstall scr_downloads        keep the files
+$ scrinium catalog uninstall scr_downloads --purge delete them too
+$ scrinium catalog desc scr_downloads    one entry in detail
+$ scrinium catalog update                refresh the list from the network
+$ scrinium catalog cache                 packages kept for offline installs
+```
+
+```console
+$ scrinium catalog list
+  ID                VERSION  STATE      NAME
+  scr_downloads     2.0.0    enabled    Download Sorter
+  scr_screenshots   1.2.0    disabled   Screenshots
+  scr_backg...      0.4.0    available  Background Randomizer
+```
+
+`STATE` is `enabled`, `disabled` (installed but off) or `available` (not
+installed). `list enabled` and `list disabled` print exactly one line with the
+ids, so they are easy to read in a log.
+
+### `scrinium tool` — one tool, without running it
+
+`tool` only ever changes what a tool *does*, next time it runs. It never
+executes the tool's main work; `scrinium run <id>` does that.
+
+```console
+$ scrinium tool scr_downloads                        list its settings
+$ scrinium tool scr_downloads file='.zip'            change one
+$ scrinium tool scr_downloads file='.zip' limit=5    change several
+$ scrinium tool scr_downloads clean                  call a command the tool declares
+```
+
+```console
+$ scrinium tool scr_downloads
+scr_downloads
+
+  SETTING  VALUE  TYPE  WHAT IT DOES
+  file     .zip   str   extension to collect
+  limit    3      int   how many at most
+
+  COMMAND  WHAT IT DOES
+  clean    drop the cache
+
+file  /home/you/.config/scrinium/tools/scr_downloads.json
+```
+
+The rule for the arguments is simple and the same everywhere:
+
+- a word with `=` is a **setting** (`limit=5`, `file='.zip'`);
+- a word without `=` is a **command the tool declares** (`clean`), anything
+  else is refused with the list of commands it does have;
+- two tool ids on one `run` line is a usage error.
+
+A tool declares both lists itself, so Scrinium can show them without running
+any code:
+
+```python
+SETTINGS = {"limit": (int, 3, "how many at most")}
+COMMANDS = {"clean": (clean, "drop the cache")}
+```
+
+### Working offline
+
+The console never needs the network to run what you already have.
+
+| Situation | What happens |
+| --- | --- |
+| `catalog list` | uses the copy in `~/.config/scrinium/cache/catalog.json` |
+| `catalog update` with no network | exits `1`, says so, keeps the old copy |
+| `catalog install <id>` | installs from `cache/<id>-<version>.tool` when present |
+| `catalog install ./file.tool` | always local |
+| `run`, `settings`, `tool`, `rules` | never touch the network |
+
+A package is cached the first time it is downloaded, so a machine that saw a
+tool once can install it again without a connection.
 
 ---
 
@@ -165,16 +250,47 @@ downloadsorter disabled
 
 | Code | Meaning |
 | --- | --- |
-| `0` | fine, nothing failed |
-| `1` | the action failed: offline, download broken, tool returned an error |
-| `2` | the input is wrong: unknown field or target, missing argument, folder does not exist |
-| `130` | stopped with Ctrl-C |
+| `0` | ok |
+| `1` | runtime or tool error (network down, tool failed, no enabled tools) |
+| `2` | bad usage, unknown name, refused value |
+| `130` | interrupted with Ctrl-C |
 
-Every subcommand takes `--json`; the table output becomes a JSON object or
-array and nothing else is printed to stdout. Errors always go to stderr, so
-`scrinium tools list --json | jq` stays parseable.
+`scrinium commands` prints this same overview; `scrinium commands --json` gives
+it as data, together with the exit codes:
+
+```console
+$ scrinium commands --json
+{
+  "commands": [
+    {"name": "run", "usage": "scrinium run [dry] [ID] ...",
+     "purpose": "run one tool or every enabled tool; dry shows a preview"}
+  ],
+  "exit": {"0": "ok", "1": "runtime or tool error",
+           "2": "bad usage or unknown name", "130": "interrupted"}
+}
+```
+
+Every command takes `--json` and then prints nothing but that JSON on stdout;
+errors go to stderr. Examples:
+
+```console
+$ scrinium run --json
+{"dry": false,
+ "tools": [{"id": "scr_downloads", "action": "start", "ok": true,
+            "text": "moved: 7 files with .pdf",
+            "actions": [{"label": "Undo", "key": "u1"}]}]}
+
+$ scrinium run scr_downloads nonsense=1 --json
+{"dry": false, "error": "bad_request",
+ "problems": [{"id": "scr_downloads",
+               "error": "unknown setting: nonsense"}]}
+```
+
+A refused `run` exits `2` and **runs nothing** — every tool is checked before
+the first one starts, so a typo never leaves you with half a sorted folder.
 
 ---
+
 
 ## Step by step: write your own tool
 
@@ -330,7 +446,7 @@ Anything else is refused at install time. `.pyc`, `__pycache__` and
 
 ```console
 $ scrinium tools install ./mytool.tool
-installed mytool 1.0.0 from /home/you/Dokumente/GitHub/mytool.tool
+installed mytool 1.0.0
 $ scrinium tools list
     on   mytool               My Tool                      user
 $ scrinium tool mytool check
