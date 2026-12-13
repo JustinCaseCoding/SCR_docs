@@ -24,9 +24,9 @@ $ scrinium                          # sort the downloads folder once
 $ scrinium run dry                  # show what would happen, move nothing
 $ scrinium settings                 # every setting and its value
 $ scrinium catalog list             # what can be installed, what is on
-$ scrinium catalog install scr_downloads
-$ scrinium tool scr_downloads       # that tool's settings and commands
-$ scrinium run scr_downloads        # run it now
+$ scrinium catalog install downloadsorter   # or its repo name, SCR_downloads
+$ scrinium tool downloadsorter      # that tool's settings and commands
+$ scrinium run downloadsorter       # run it now
 $ scrinium history                  # what the last runs did
 $ scrinium undo 20261213-101500-abc # take one run back
 $ scrinium commands                 # every command, everything above
@@ -165,13 +165,14 @@ $ scrinium catalog list                  the whole list, merged with what you ha
 $ scrinium catalog list available        only what is not installed yet
 $ scrinium catalog list enabled          one line: Enabled: a, b
 $ scrinium catalog list disabled         one line: Disabled: c
-$ scrinium catalog install scr_downloads from the catalogue
-$ scrinium catalog install ./mytool.tool from a file you built
-$ scrinium catalog enable scr_downloads  switch on
-$ scrinium catalog disable scr_downloads switch off
-$ scrinium catalog uninstall scr_downloads        keep the files
-$ scrinium catalog uninstall scr_downloads --purge delete them too
-$ scrinium catalog desc scr_downloads    one entry in detail
+$ scrinium catalog install downloadsorter  from the catalogue
+$ scrinium catalog install SCR_downloads   the repo name works as well
+$ scrinium catalog install ./mytool.tool   from a file you built
+$ scrinium catalog enable downloadsorter   switch on
+$ scrinium catalog disable downloadsorter  switch off
+$ scrinium catalog uninstall downloadsorter        keep the files
+$ scrinium catalog uninstall downloadsorter --purge delete them too
+$ scrinium catalog desc downloadsorter     one entry in detail
 $ scrinium catalog update                refresh the list from the network
 $ scrinium catalog cache                 packages kept for offline installs
 ```
@@ -179,10 +180,16 @@ $ scrinium catalog cache                 packages kept for offline installs
 ```console
 $ scrinium catalog list
   ID                VERSION  STATE      NAME
-  scr_downloads     2.0.0    enabled    Download Sorter
+  downloadsorter    2.0.0    enabled    Downloads-Sortierer
   scr_screenshots   1.2.0    disabled   Screenshots
   scr_backg...      0.4.0    available  Background Randomizer
 ```
+
+A tool answers to three names, case does not matter: its id
+(`downloadsorter`), its repo name (`SCR_downloads`) or the full repo
+(`JustinCaseCoding/SCR_downloads`). `install`, `desc`, `enable`, `disable`,
+`uninstall`, `tool` and `run` all take any of them, and a name that matches
+nothing prints the known ids.
 
 `STATE` is `enabled`, `disabled` (installed but off) or `available` (not
 installed). `list enabled` and `list disabled` print exactly one line with the
@@ -568,11 +575,12 @@ $ gh pr create --title "catalog: add mytool" --body "New tool, release v1.0.0 is
 Before you tell anybody, install your own tool the way a stranger would:
 
 ```console
-$ scrinium catalog
-     mytool               1.0.0    My Tool
+$ scrinium catalog list
+  ID      VERSION  STATE      NAME
+  mytool  1.0.0    available  My Tool
 $ scrinium catalog install mytool
-installed mytool 1.0.0 from https://github.com/YourName/mytool/releases/download/v1.0.0/mytool.tool
-$ scrinium tool mytool start
+installed mytool 1.0.0 (catalogue), enabled
+$ scrinium tool mytool
 ```
 
 If that works on a clean machine, the publication is done.
