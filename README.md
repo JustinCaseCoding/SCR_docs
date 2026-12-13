@@ -49,6 +49,25 @@ is the point of the project.
 
 ## Quick start
 
+Scrinium **0.1.0-alpha.1** is published as a pre-release. There is no
+double-click installer for Linux yet; one script does the work, without sudo
+and without touching the system python:
+
+```console
+$ curl -fsSL https://github.com/JustinCaseCoding/scrinium/releases/download/v0.1.0-alpha.1/install.sh | sh
+$ scrinium help
+```
+
+It creates a private environment in `~/.local/share/scrinium`, installs the
+wheel from the release into it, and drops one launcher in `~/.local/bin`. To
+take it off again: `sh install.sh --uninstall`. If `~/.local/bin` is not on your
+`PATH`, the script tells you the full path to the launcher.
+
+Windows: the old `v0.0.1` exe is outdated, and the Windows installer of this
+alpha is unverified (issue #2), so Linux only for now.
+
+Then:
+
 ```console
 $ scrinium run                       run every enabled tool
 $ scrinium run dry                   what they would do, change nothing
