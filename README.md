@@ -32,8 +32,8 @@ $ scrinium undo 20261213-101500-abc # take one run back
 $ scrinium commands                 # every command, everything above
 ```
 
-No window is involved: each of these works in a terminal, over SSH, and with
-the network switched off. `scrinium` without arguments sorts once, like
+No window is involved: each of these works in a terminal, over SSH, and without
+asking any third-party server for a font or a script. `scrinium` without arguments sorts once, like
 `--once`.
 
 ---
@@ -229,20 +229,24 @@ SETTINGS = {"limit": (int, 3, "how many at most")}
 COMMANDS = {"clean": (clean, "drop the cache")}
 ```
 
-### Working offline
+### What needs the network, what does not
 
-The console never needs the network to run what you already have.
+Installing is a network job: `catalog install <id>` downloads the release file
+once and keeps it in `cache/`. Everything else runs on the machine as it is.
 
-| Situation | What happens |
+| Command | Network |
 | --- | --- |
-| `catalog list` | uses the copy in `~/.config/scrinium/cache/catalog.json` |
-| `catalog update` with no network | exits `1`, says so, keeps the old copy |
-| `catalog install <id>` | installs from `cache/<id>-<version>.tool` when present |
-| `catalog install ./file.tool` | always local |
-| `run`, `settings`, `tool`, `rules` | never touch the network |
+| `catalog install <id>` | yes, downloads the package the first time |
+| `catalog install <id>` again | no, the kept package is used |
+| `catalog update` | yes; with no network it exits `1` and keeps the old copy |
+| `catalog list` | no, uses the copy in `~/.config/scrinium/cache/catalog.json` |
+| `run`, `settings`, `tool`, `rules`, `history`, `undo`, `stats` | no |
+| the window | no outside requests at all |
 
-A package is cached the first time it is downloaded, so a machine that saw a
-tool once can install it again without a connection.
+The window is self-contained: no font, icon or script is fetched from a third
+party server, no google fonts, no CDN. Text is drawn with the fonts the system
+already has (`system-ui`, then Cantarell, then Noto Sans), so the window looks
+the same with the network unplugged.
 
 ---
 
