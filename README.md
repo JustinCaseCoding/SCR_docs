@@ -58,11 +58,16 @@ $ scrinium catalog install ./m.tool  from a file you built
 $ scrinium tool mytool               the settings that tool declares
 $ scrinium run mytool action=hello   one button of one tool
 $ scrinium settings language=de      switch the whole app to German
-$ scrinium commands                  every command, and what it does
+$ scrinium help                      every command, and what it does
+$ scrinium update check              is there a newer Scrinium?
 ```
 
-`scrinium` **with no arguments opens the window.** No other command does that, so a
-script always names the command it wants.
+`scrinium` **with no arguments prints that same help**; no window appears, so a
+script can never launch one by accident. The window is `scrinium window`, or the
+double-click launcher.
+
+There are no single-letter flags: `help`, `update` and `window` are ordinary
+words, and the only flags left are `--json` and `--version`.
 
 ---
 
@@ -99,9 +104,17 @@ script always names the command it wants.
   tool <ID> [--json]                                      the settings a tool declares
   tool <ID> key=value                                     store one setting, run nothing
   tool <ID> <command> [args]                              call a command the tool declares
+  tools pack <FOLDER> [--out FILE] [--version V] [--json]  build a .tool package from a folder
+  update check [--json]                                   ask GitHub for a newer release
+  update [--json]                                         pull the newer release
+  window                                                  open the window
   path                                                    config file location
   commands [--json]                                       this table, for scripts and agents
+  help [COMMAND]                                          this table, or one command in detail
 ```
+
+`commands` is the machine-readable twin of `help`: same rows, `--json` for
+scripts and agents.
 
 ### `scrinium run` - do the work
 
@@ -138,6 +151,11 @@ $ scrinium settings --json
 
 A value outside the list is refused before anything is written: `settings theme
 pink` exits `2` and touches nothing.
+
+`language` is the only language switch there is - no `--lang` flag exists. The
+change applies to the window and to the console, including the very output that
+reports it: after `settings lang de` the table you are reading is German.
+`german`, `deutsch` and `english` are accepted as words too.
 
 ### `scrinium catalog` - what can be installed
 
@@ -210,13 +228,24 @@ $ scrinium tools pack ./mytool --json
 `pack` reads the folder, keeps its `tool.json`, overrides the version when asked,
 and writes a checked `.tool` file.
 
+### `scrinium update` - asking for a newer Scrinium
+
+```console
+$ scrinium update check    asks GitHub, tells you the version, exits 2 if one is there
+$ scrinium update          pulls it: a git checkout is fast-forwarded, Windows runs the setup
+```
+
+`check` changes nothing. `update` exits `0` when it worked and `1` when it did
+not; on a system that is neither a git checkout nor Windows it says so and
+stops, instead of pretending.
+
 ### What needs the network, what does not
 
 | Needs the network | Works offline |
 |---|---|
 | `catalog update` | `catalog list`, `desc`, `cache` |
 | `catalog install <id>` | `catalog install <file.tool>` |
-| `--check-update` | `run`, `settings`, `tool`, `path`, `commands` |
+| `update check`, `update` | `run`, `settings`, `tool`, `path`, `commands`, `help`, `window` |
 
 Installing from an id downloads the release file once and keeps it, so the same
 install runs from `cache/` the next time. With no network, `catalog update` exits
