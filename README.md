@@ -63,8 +63,10 @@ wheel from the release into it, and drops one launcher in `~/.local/bin`. To
 take it off again: `sh install.sh --uninstall`. If `~/.local/bin` is not on your
 `PATH`, the script tells you the full path to the launcher.
 
-Windows: the old `v0.0.1` exe is outdated, and the Windows installer of this
-alpha is unverified (issue #2), so Linux only for now.
+Windows: `v0.0.3-beta.1` still carries `scrinium.exe`, but that binary was built
+in September from the code that became Scrinium, so its console is the old one
+(flags, `--lang`). This alpha has no Windows build yet (issue #2), so on Windows
+you get the September exe or nothing.
 
 Then:
 
