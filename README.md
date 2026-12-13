@@ -1,312 +1,263 @@
 # SCR_docs
 
-Documentation for Scrinium: every command, and how to write your own tool and
-publish it in `SCR_index`.
+Scrinium is a host for small tools. It brings the frame - a window and a console -
+and nothing else: no sorter of its own, no downloader, no bundled tool. Every tool
+arrives as a `.tool` package and can be removed again without a trace left in the
+host.
 
-Scrinium sorts a download folder into category folders. It ships as a small
-window *and* as a full console program: everything the window can do can also
-be done from a terminal, without opening any window.
+This file describes how the app behaves **today**. Where it and the code disagree,
+the code is right and this file is the bug.
 
+- [What Scrinium is](#what-scrinium-is)
 - [Quick start](#quick-start)
 - [Where things are stored](#where-things-are-stored)
 - [The big command table](#the-big-command-table)
-- [Exit codes and `--json`](#exit-codes-and---json)
+- [Exit codes](#exit-codes)
 - [Step by step: write your own tool](#step-by-step-write-your-own-tool)
 - [Step by step: publish it in SCR_index](#step-by-step-publish-it-in-scr_index)
 - [Checklist before you publish](#checklist-before-you-publish)
 
 ---
 
+## What Scrinium is
+
+* **A host, not a program.** The repository holds the frame: the window, the
+  settings page, the bridge, the language tables and the console. Tools live in
+  their own repositories and are installed into it.
+* **Console first.** Everything the window can do is a command, so a script or an
+  agent never has to click. `scrinium commands` prints the whole table.
+* **English by default.** Console and window start in English;
+  `scrinium settings language=de` switches both.
+* **Texts belong to the package that owns them.** Host texts live in
+  `scrinium/language/<code>.py`, a tool ships its own `language/<code>.py`. No tool
+  text sits in the host.
+
+### The repositories
+
+| Repository | What it holds |
+|---|---|
+| `scrinium` | The host: window, console, installer, language tables |
+| `SCR_index` | The catalogue: one entry per published tool |
+| `SCR_docs` | This document |
+| `SCR_downloads` | One tool: sort the downloads folder |
+| `SCR_screenshots` | One tool: rename screenshots (not started) |
+
+`scrinium` contains no tool. `SCR_downloads` contains no host code. That separation
+is the point of the project.
+
+---
+
 ## Quick start
 
 ```console
-$ scrinium                          # sort the downloads folder once
-$ scrinium run dry                  # show what would happen, move nothing
-$ scrinium settings                 # every setting and its value
-$ scrinium catalog list             # what can be installed, what is on
-$ scrinium catalog install downloadsorter   # or its repo name, SCR_downloads
-$ scrinium tool downloadsorter      # that tool's settings and commands
-$ scrinium run downloadsorter       # run it now
-$ scrinium history                  # what the last runs did
-$ scrinium undo 20261213-101500-abc # take one run back
-$ scrinium commands                 # every command, everything above
+$ scrinium run                       run every enabled tool
+$ scrinium run dry                   what they would do, change nothing
+$ scrinium catalog list              what can be installed, merged with what is here
+$ scrinium catalog install mytool    from the catalogue
+$ scrinium catalog install ./m.tool  from a file you built
+$ scrinium tool mytool               the settings that tool declares
+$ scrinium run mytool action=hello   one button of one tool
+$ scrinium settings language=de      switch the whole app to German
+$ scrinium commands                  every command, and what it does
 ```
 
-No window is involved: each of these works in a terminal, over SSH, and without
-asking any third-party server for a font or a script. `scrinium` without arguments sorts once, like
-`--once`.
+`scrinium` **with no arguments opens the window.** No other command does that, so a
+script always names the command it wants.
 
 ---
 
 ## Where things are stored
 
 | Path | Holds |
-| --- | --- |
-| `~/.config/scrinium/config.json` | settings file, shared by window and console |
-| `~/.config/scrinium/tools/<id>/` | installed tools |
-| `~/.config/scrinium/history.json` | runs, used by `--undo` and `--history` |
-| `~/.config/scrinium/cache/` | downloaded packages |
-| `~/Scrinium/` | old location, only read once to adopt old runs |
-| `SCR_index/catalog.json` | the public list of installable tools (online) |
+|---|---|
+| `~/.config/scrinium/config.json` | language, theme, the tools the user added |
+| `~/.config/scrinium/tools/<id>/` | an installed tool, unpacked |
+| `~/.config/scrinium/tools/<id>.json` | the values the user set for that tool |
+| `~/.config/scrinium/cache/` | catalogue copy and downloaded packages |
 
-`$XDG_CONFIG_HOME` is respected, so `XDG_CONFIG_HOME=/tmp/try scrinium config show`
-works on a throwaway file.
+`$XDG_CONFIG_HOME` is respected, so
+`XDG_CONFIG_HOME=/tmp/try scrinium catalog list` works on a throwaway config.
+
+`scrinium path` prints the config file, `scrinium settings` prints the values,
+`scrinium tool <id>` prints where that tool's settings are kept.
 
 ---
 
 ## The big command table
 
-Every row works in a terminal, offline, without a window. Column output is for
-people; add `--json` and the same command prints only JSON for scripts and
-agents.
-
-### Sorting and runs
-
-```console
-$ scrinium                       sort once, like --once
-$ scrinium run                   run every enabled tool
-$ scrinium run scr_downloads     run one tool
-$ scrinium run dry               show what every enabled tool would do
-$ scrinium run dry scr_downloads preview one tool
-$ scrinium run scr_downloads limit=5    run with a setting for this run only
-$ scrinium run scr_downloads action=u1  press one button the tool offered
+```
+  COMMAND                                                 WHAT IT DOES
+  run [dry] [ID] [action=KEY] [key=value]                 run one tool or every enabled tool; dry shows a preview
+  settings [key value | key=value] [--json]               show or change language and theme
+  catalog list [all|enabled|disabled|available] [--json]  the catalogue merged with what is installed
+  catalog install <ID | FILE.tool>                        install a tool
+  catalog uninstall <ID> [--purge]                        remove a tool
+  catalog enable|disable <ID>                             switch a tool on or off
+  catalog desc <ID> [--json]                              one entry in detail
+  catalog update                                          refresh the catalogue from the network
+  catalog cache                                           packages kept for offline installs
+  tool <ID> [--json]                                      the settings a tool declares
+  tool <ID> key=value                                     store one setting, run nothing
+  tool <ID> <command> [args]                              call a command the tool declares
+  path                                                    config file location
+  commands [--json]                                       this table, for scripts and agents
 ```
 
-`run dry` calls the tool's `preview()` when it has one, otherwise `start()`
-with `dry=True`. Nothing is moved in a dry run. Settings saved with
-`scrinium tool <id>` are applied automatically; settings written on the `run`
-line win.
-
-| Command | Does |
-| --- | --- |
-| `scrinium` / `scrinium --once` | sort the downloads folder once |
-| `scrinium --dry-run` | sort nothing, print the plan |
-| `scrinium --history` | list finished runs |
-| `scrinium --undo <run id>` | put back what one run moved |
-| `scrinium --stats` | lifetime counters |
-| `scrinium history` / `undo <id>` / `stats` | the same, as subcommands; the labels follow the language setting |
-| `scrinium folder` | print the downloads folder |
-| `scrinium folder open` | open it in the file manager |
-| `scrinium path` | print the config file path |
-
-### `scrinium settings` — the app itself
+### `scrinium run` - do the work
 
 ```console
-$ scrinium settings                      show everything
-$ scrinium settings theme dark           one value
-$ scrinium settings min-age 60 auto on   several at once
-$ scrinium settings language=german      key=value works too
-$ scrinium settings --json               machine readable
+$ scrinium run                       every enabled tool, its start()
+$ scrinium run dry                   every enabled tool, preview(); nothing changes
+$ scrinium run mytool                one tool, start()
+$ scrinium run mytool dry            one tool, preview() instead of start()
+$ scrinium run mytool action=hello   one tool, run_action("hello")
+$ scrinium run mytool folder=/tmp/x  one declared setting, this run only
 ```
+
+Values are read as Python literals where that works: `1`, `true`, `[1, 2]`, `'a b'`
+arrive with the type the tool declared. A word the tool did not declare is refused
+with exit `2` and **nothing runs** - every tool is checked before the first one
+starts, so a typo never leaves you with half the work done.
+
+### `scrinium settings` - the app itself
+
+Only the host's own values are here. A tool's settings are not:
+
+| Setting | Values | Meaning |
+|---|---|---|
+| `language` | `en`, `de` | console and window language |
+| `theme` | `system`, `light`, `dark` | window appearance |
+| `tools` | - | read-only count of installed tools |
 
 ```console
 $ scrinium settings
-  SETTING                 VALUE
-  language                de
-  theme                   dark
-  downloads_folder        /home/you/Downloads
-  downloads_interval      30
-  downloads_on_new_files  True
-  downloads_min_age       30
-  downloads_auto_apply    False
-  rules                   2
-  tools                   1
-
-file  /home/you/.config/scrinium/config.json
+$ scrinium settings language=de
+$ scrinium settings theme dark
+$ scrinium settings --json
 ```
 
-| Setting | Meaning | Short form |
-| --- | --- | --- |
-| `language` | `de` or `en` | `lang` |
-| `theme` | `system`, `dark` or `light` | — |
-| `downloads_folder` | folder to watch and sort | `folder` |
-| `downloads_interval` | seconds between scans | `interval` |
-| `downloads_on_new_files` | react to new files | `on-new` |
-| `downloads_min_age` | ignore files younger than N seconds | `min-age` |
-| `downloads_auto_apply` | sort without asking | `auto` |
+A value outside the list is refused before anything is written: `settings theme
+pink` exits `2` and touches nothing.
 
-Bad values are refused before anything is written: `settings theme pink` exits
-`2` and touches nothing. `scrinium config show` still works as the old name.
+### `scrinium catalog` - what can be installed
 
-### `scrinium rules` — where files go
+`list` merges the catalogue with the disk, so an installed tool appears even with
+no network. `STATE` is:
 
-A rule sends a file to one **category**, not to a path. Categories are the same
-ones the sorter already uses.
+* `enabled` - on disk, runs with a bare `scrinium run`
+* `disabled` - on disk, switched off
+* `available` - in the catalogue, not installed
 
-```console
-$ scrinium rules                                    list the rules
-$ scrinium rules add ext .zip archive               every .zip into the archive category
-$ scrinium rules add pattern "^invoice" doc         names starting with invoice into doc
-$ scrinium rules add ext .zip                       no target: sort the usual way
-$ scrinium rules remove ext .zip                    drop one
-$ scrinium rules targets                            the categories you may use
-```
-
-```console
-$ scrinium rules
-  KIND     VALUE  GOES TO
-  ext      .zip   archive
-  pattern  ^inv   doc
-
-$ scrinium rules add ext .pdf doc
-added ext .pdf -> doc
-$ scrinium rules remove ext .pdf
-removed ext .pdf
-```
-
-`targets` prints every category plus `!skip`, which leaves the file where it
-is. An unknown target is refused with the list of valid ones, so a typo cannot
-silently invent a folder.
-
-### `scrinium catalog` — what can be installed
-
-```console
-$ scrinium catalog list                  the whole list, merged with what you have
-$ scrinium catalog list available        only what is not installed yet
-$ scrinium catalog list enabled          one line: Enabled: a, b
-$ scrinium catalog list disabled         one line: Disabled: c
-$ scrinium catalog install downloadsorter  from the catalogue
-$ scrinium catalog install SCR_downloads   the repo name works as well
-$ scrinium catalog install ./mytool.tool   from a file you built
-$ scrinium catalog enable downloadsorter   switch on
-$ scrinium catalog disable downloadsorter  switch off
-$ scrinium catalog uninstall downloadsorter        keep the files
-$ scrinium catalog uninstall downloadsorter --purge delete them too
-$ scrinium catalog desc downloadsorter     one entry in detail
-$ scrinium catalog update                refresh the list from the network
-$ scrinium catalog cache                 packages kept for offline installs
-```
+`list all` is the default. `list available` shows only what is missing.
+`list enabled` and `list disabled` print one line with the ids, which reads well in
+a log:
 
 ```console
 $ scrinium catalog list
-  ID                VERSION  STATE      NAME
-  downloadsorter    2.0.0    enabled    Downloads-Sortierer
-  scr_screenshots   1.2.0    disabled   Screenshots
-  scr_backg...      0.4.0    available  Background Randomizer
+$ scrinium catalog list available
+$ scrinium catalog desc mytool
+$ scrinium catalog install mytool
+$ scrinium catalog install ./mytool.tool
+$ scrinium catalog disable mytool
+$ scrinium catalog enable mytool
+$ scrinium catalog uninstall mytool           keep the folder
+$ scrinium catalog uninstall mytool --purge   delete it too
+$ scrinium catalog update
+$ scrinium catalog cache
 ```
 
-A tool answers to three names, case does not matter: its id
-(`downloadsorter`), its repo name (`SCR_downloads`) or the full repo
-(`JustinCaseCoding/SCR_downloads`). `install`, `desc`, `enable`, `disable`,
-`uninstall`, `tool` and `run` all take any of them, and a name that matches
-nothing prints the known ids.
+A tool answers to its id and to its repo name (`SCR_downloads`), case does not
+matter. A name that matches nothing prints the known ids.
 
-`STATE` is `enabled`, `disabled` (installed but off) or `available` (not
-installed). `list enabled` and `list disabled` print exactly one line with the
-ids, so they are easy to read in a log.
+An install checks the manifest, unpacks the zip, and only then may the tool be
+started. Nothing from the package runs during installation.
 
-### `scrinium tool` — one tool, without running it
+### `scrinium tool` - one tool, without running it
 
-`tool` only ever changes what a tool *does*, next time it runs. It never
-executes the tool's main work; `scrinium run <id>` does that.
+`tool` changes what a tool *does next time*. It never starts the tool's main work.
 
 ```console
-$ scrinium tool scr_downloads                        list its settings
-$ scrinium tool scr_downloads file='.zip'            change one
-$ scrinium tool scr_downloads file='.zip' limit=5    change several
-$ scrinium tool scr_downloads clean                  call a command the tool declares
+$ scrinium tool mytool                 settings, values, types, and the settings file
+$ scrinium tool mytool folder=/tmp/x   store one value
+$ scrinium tool mytool hello           a command the tool declares
+$ scrinium tool mytool --json
 ```
 
-```console
-$ scrinium tool scr_downloads
-scr_downloads
-
-  SETTING  VALUE  TYPE  WHAT IT DOES
-  file     .zip   str   extension to collect
-  limit    3      int   how many at most
-
-  COMMAND  WHAT IT DOES
-  clean    drop the cache
-
-file  /home/you/.config/scrinium/tools/scr_downloads.json
-```
-
-The rule for the arguments is simple and the same everywhere:
+The rule for the words is the same everywhere:
 
 - a word with `=` is a **setting** (`limit=5`, `file='.zip'`);
-- a word without `=` is a **command the tool declares** (`clean`), anything
-  else is refused with the list of commands it does have;
+- a word without `=` is a **command the tool declares** (`clean`); anything else is
+  refused with the list of commands it does have;
 - two tool ids on one `run` line is a usage error.
 
-A tool declares both lists itself, so Scrinium can show them without running
-any code:
+A tool declares both lists itself, so Scrinium can show them without running code:
 
 ```python
 SETTINGS = {"limit": (int, 3, "how many at most")}
 COMMANDS = {"clean": (clean, "drop the cache")}
 ```
 
+### `scrinium tools` - the older name, plus the packer
+
+`tools install|remove|enable|disable` still work and forward to `catalog`. One
+subcommand lives only here:
+
+```console
+$ scrinium tools pack ./mytool --out ./mytool.tool --version 1.0.0
+$ scrinium tools pack ./mytool --json
+```
+
+`pack` reads the folder, keeps its `tool.json`, overrides the version when asked,
+and writes a checked `.tool` file.
+
 ### What needs the network, what does not
 
-Installing is a network job: `catalog install <id>` downloads the release file
-once and keeps it in `cache/`. Everything else runs on the machine as it is.
+| Needs the network | Works offline |
+|---|---|
+| `catalog update` | `catalog list`, `desc`, `cache` |
+| `catalog install <id>` | `catalog install <file.tool>` |
+| `--check-update` | `run`, `settings`, `tool`, `path`, `commands` |
 
-| Command | Network |
-| --- | --- |
-| `catalog install <id>` | yes, downloads the package the first time |
-| `catalog install <id>` again | no, the kept package is used |
-| `catalog update` | yes; with no network it exits `1` and keeps the old copy |
-| `catalog list` | no, uses the copy in `~/.config/scrinium/cache/catalog.json` |
-| `run`, `settings`, `tool`, `rules`, `history`, `undo`, `stats` | no |
-| the window | no outside requests at all |
+Installing from an id downloads the release file once and keeps it, so the same
+install runs from `cache/` the next time. With no network, `catalog update` exits
+`1` and keeps the copy it had.
 
-The window is self-contained: no font, icon or script is fetched from a third
-party server, no google fonts, no CDN. Text is drawn with the fonts the system
-already has (`system-ui`, then Cantarell, then Noto Sans), so the window looks
-the same with the network unplugged.
+The window is self-contained: no font, icon or script from a third-party server, no
+Google Fonts, no CDN. Text is drawn with fonts the system already has
+(`system-ui`, then Cantarell, then Noto Sans), so the app looks the same with the
+network unplugged.
 
 ---
 
-## Exit codes and `--json`
+## Exit codes
 
 | Code | Meaning |
-| --- | --- |
+|---|---|
 | `0` | ok |
 | `1` | runtime or tool error (network down, tool failed, no enabled tools) |
 | `2` | bad usage, unknown name, refused value |
 | `130` | interrupted with Ctrl-C |
 
-`scrinium commands` prints this same overview; `scrinium commands --json` gives
-it as data, together with the exit codes:
-
-```console
-$ scrinium commands --json
-{
-  "commands": [
-    {"name": "run", "usage": "scrinium run [dry] [ID] ...",
-     "purpose": "run one tool or every enabled tool; dry shows a preview"}
-  ],
-  "exit": {"0": "ok", "1": "runtime or tool error",
-           "2": "bad usage or unknown name", "130": "interrupted"}
-}
-```
-
-Every command takes `--json` and then prints nothing but that JSON on stdout;
-errors go to stderr. Examples:
+`--json` exists on `run`, `settings`, `catalog`, `tool` and `commands` and prints
+one object on stdout. Errors go to stderr, so stdout stays parseable.
 
 ```console
 $ scrinium run --json
 {"dry": false,
- "tools": [{"id": "scr_downloads", "action": "start", "ok": true,
-            "text": "moved: 7 files with .pdf",
-            "actions": [{"label": "Undo", "key": "u1"}]}]}
+ "tools": [{"id": "mytool", "action": "start", "ok": true,
+            "text": "moved 7 files", "actions": []}]}
 
-$ scrinium run scr_downloads nonsense=1 --json
+$ scrinium run mytool nonsense=1 --json
 {"dry": false, "error": "bad_request",
- "problems": [{"id": "scr_downloads",
-               "error": "unknown setting: nonsense"}]}
+ "problems": [{"id": "mytool", "error": "unknown setting: nonsense"}]}
 ```
-
-A refused `run` exits `2` and **runs nothing** — every tool is checked before
-the first one starts, so a typo never leaves you with half a sorted folder.
 
 ---
 
-
 ## Step by step: write your own tool
 
-A tool is a folder. Three things matter: `tool.json` (the name tag),
-`__init__.py` (the code) and a `start()` function (the button Scrinium presses).
+A tool is a folder. Three things matter: `tool.json` (the name tag), `__init__.py`
+(the code) and `start()` (the button Scrinium presses).
 
 ### 1. Create the folder
 
@@ -315,8 +266,7 @@ $ mkdir -p ~/Dokumente/GitHub/mytool
 $ cd ~/Dokumente/GitHub/mytool
 ```
 
-Keep the folder name lowercase without spaces: it becomes the tool id and the
-name of the installed folder.
+The folder name becomes the tool id. Lowercase, no spaces, no umlauts.
 
 ### 2. Write `tool.json`
 
@@ -331,12 +281,12 @@ name of the installed folder.
 ```
 
 | Field | Required | Meaning |
-| --- | --- | --- |
+|---|---|---|
 | `id` | yes | unique, lowercase, no spaces; the installed folder is named after it |
-| `name` | yes | shown in the window and in `scrinium tools list` |
+| `name` | yes | shown in the catalogue and in the window |
 | `version` | yes | `major.minor.patch`; a newer number replaces an older install |
 | `author` | no | shown in the tool's about line |
-| `source` | no | where the tool comes from; helps users find the code |
+| `source` | no | where the code lives |
 | `beta` | no | `true` marks the tool as unfinished |
 
 ### 3. Write `__init__.py`
@@ -352,155 +302,185 @@ def check() -> tuple:
 
 
 def start() -> dict:
-    return {
-        "text": "My Tool ran and did nothing.",
-        "actions": [],
-        "data": {},
-    }
+    return {"text": "My Tool ran and did nothing.", "actions": [], "data": {}}
 ```
 
-`NAME` is what the window shows. `start()` is the function Scrinium calls when
-someone presses the tool's button. `check()` is optional: return
-`(True, "")` when the tool can run, `(False, "why not")` when it cannot.
+`NAME` is what the window shows. `start()` is what Scrinium calls when the tool is
+opened. `check()` is optional: `(True, "")` when the tool can run, `(False, "why
+not")` when it cannot.
 
-### 4. Know the return format
-
-`start()`, `preview()` and every other action return a dict:
-
-| Key | Type | Meaning |
-| --- | --- | --- |
-| `text` | string | **required**, one sentence for the user |
-| `actions` | list of `(label, run_id)` | optional buttons for the result |
-| `data` | dict | optional, free for your own use |
-| `error` | bool | `true` when the action failed |
-
-If `text` is missing or empty, Scrinium rejects the result with *"tool returned
-no text"* – that is the one mistake every first tool makes.
-
-### 5. Add the optional functions
-
-You do not have to implement any of these. If a function exists, Scrinium uses
-it; if not, the button stays away.
-
-| Function | Purpose |
-| --- | --- |
-| `check() -> (bool, str)` | can the tool run right now? |
-| `start() -> dict` | do the work |
-| `preview() -> dict` | describe what `start()` would do, change nothing |
-| `history(limit=20) -> list` | your own run list |
-| `undo(run_id) -> dict` | take one run back |
-| `categories() -> list` | category keys your tool adds |
-| `run_action(run_id) -> dict` | run a stored action from a previous result |
-
-Keep helpers in a subfolder (`mytool/logic/`) so `__init__.py` stays readable.
-
-### 6. Write texts once, in two languages
-
-Look how the shipped tool does it, then copy the idea:
+A tool with buttons:
 
 ```python
-# mytool/texts.py
-TEXTS = {
-    "en": {"done": "Moved {count} files."},
-    "de": {"done": "{count} Dateien verschoben."},
-}
-
-
-def say(key: str, **tokens) -> str:
-    lang = "en"
-    try:
-        from scrinium import settings
-        lang = settings.Settings.load().language or "en"
-    except Exception:
-        pass
-    table = TEXTS.get(lang, TEXTS["en"])
-    return table.get(key, TEXTS["en"].get(key, key)).format(**tokens)
-```
-
-```python
-# mytool/__init__.py
-from .texts import say
+ACTIONS = [("Do the thing", "go"), ("Say hello", "hello")]
 
 
 def start() -> dict:
-    return {"text": say("done", count=3), "actions": [], "data": {}}
+    return {"text": "ready", "actions": ACTIONS, "data": {}}
+
+
+def run_action(key: str) -> dict:
+    if key == "hello":
+        return {"text": "hello", "actions": ACTIONS, "data": {}}
+    return {"text": "no such button: " + key, "actions": ACTIONS, "data": {},
+            "error": True}
 ```
 
-German belongs only in those text tables – never in function names, keys or
-comments. If you skip the translation entirely and hard-code English, the tool
-still works.
+### 4. Know the return format
 
-### 7. Pack it
+`start()`, `run_action()` and every other action return a dict:
+
+| Key | Type | Meaning |
+|---|---|---|
+| `text` | string | **required**, one sentence for the user |
+| `actions` | list of `(label, key)` | optional buttons for the result |
+| `data` | dict | optional, free for your own use, JSON friendly |
+| `error` | bool | `true` when the action failed |
+
+A missing `text` is not an empty line: Scrinium rejects the whole result with its
+own message. `error: True` reddens the line and makes the console exit `1`, but the
+text is still shown - that text is the only explanation the user gets, so the
+reason belongs in it.
+
+`print()` goes to the console, `stdout` and `stderr` kept apart, so a log line
+never mixes into the result text.
+
+### 5. Add the optional functions
+
+You do not have to implement any of these except `start()`.
+
+| Name | Shape | What it does |
+|---|---|---|
+| `NAME` | `str` | display name, the id when missing |
+| `BETA` | `bool` | marks the tool in the list |
+| `ACTIONS` | `list[(label, key)]` | buttons the window offers after `start()` |
+| `check()` | `(bool, str)` | a reason the tool cannot run |
+| `preview()` | `dict` | what `run dry` shows |
+| `run_action(key)` | `dict` | one button |
+| `COMMANDS` | `{name: (fn, help)}` | extra commands for `scrinium tool <id> <command>` |
+| `SETTINGS` | `{key: (type, default, help)}` | declared settings, editable without running |
+
+Keep helpers in a subfolder (`mytool/logic/`) so `__init__.py` stays readable.
+
+### 6. Settings a tool declares
+
+```python
+SETTINGS = {
+    "folder": (str, "~/Downloads", "folder to look at"),
+    "limit": (int, 100, "how many files per run"),
+    "dry": (bool, False, "only preview"),
+}
+```
+
+Stored per tool in `~/.config/scrinium/tools/<id>.json`. `scrinium tool mytool
+limit=500` writes a value without running anything; `scrinium run mytool` passes
+every declared setting to `start()` as a keyword argument, if that function takes
+one. A value the tool did not declare is refused with exit `2` instead of being
+ignored.
+
+### 7. Write texts once, in two languages
+
+```
+mytool/
+  language/
+    en.py
+    de.py
+```
+
+```python
+# mytool/language/en.py
+TEXTS = {"mytool.ready": "ready", "mytool.hello": "hello"}
+```
+
+```python
+# mytool/language/de.py
+TEXTS = {"mytool.ready": "bereit", "mytool.hello": "hallo"}
+```
+
+The host merges both tables when the tool is loaded, so inside the tool:
+
+```python
+from scrinium import i18n
+
+text = i18n.t("mytool.hello")
+```
+
+A missing key falls back to English, then German, then to the key itself - a tool
+never crashes because a translation is missing.
+
+**Every visible text is a key.** No literal German or English sentence in the code,
+not in a label, not in an error message. German belongs in `de.py` and nowhere else:
+no German function name, no German key, no German comment.
+
+### 8. Pack it
 
 ```console
-$ cd ~/Dokumente/GitHub
-$ scrinium tools pack ./mytool --out ./mytool.tool
-packed mytool 1.0.0 to /home/you/Dokumente/GitHub/mytool.tool
+$ scrinium tools pack ./mytool --out ./mytool.tool --version 1.0.0
+packed mytool 1.0.0 to /home/you/mytool.tool
 ```
 
-`--out` is optional; without it the package lands next to you in the current
-folder. `--version` overrides the version from `tool.json` – useful for a quick
-test, dangerous for a release.
+Or from Python:
 
-A package is a zip with exactly these parts:
+```python
+from scrinium import package
+package.pack("mytool", "mytool.tool", version="1.0.0")
+```
 
-| Inside the package | Meaning |
-| --- | --- |
-| `mytool/tool.json` | the manifest, always rewritten on pack |
-| `mytool/**/*.py` | your code |
+`--out` is optional; without it the package lands in the current folder. `--version`
+overrides `tool.json` - handy for a quick test, wrong for a release.
+
+A package is a zip with the tool folder at its top level:
+
+| Inside | Meaning |
+|---|---|
+| `mytool/tool.json` | the manifest, rewritten on pack |
+| `mytool/**/*.py` | the code |
 | `mytool/**/*.json .md .txt .svg .png .ico .csv` | data and images that come along |
 
-Anything else is refused at install time. `.pyc`, `__pycache__` and
-`__MACOSX` are dropped automatically. The finished file must stay below 8 MB.
+Anything else is refused. `.pyc`, `__pycache__` and `__MACOSX` are dropped, paths
+with `..`, a drive letter or a backslash are refused so a zip cannot write outside
+the tools folder, and the finished file must stay below 8 MB.
 
-### 8. Test it locally
-
-```console
-$ scrinium tools install ./mytool.tool
-installed mytool 1.0.0
-$ scrinium tools list
-    on   mytool               My Tool                      user
-$ scrinium tool mytool check
-ok
-$ scrinium tool mytool start
-My Tool ran and did nothing.
-```
-
-Do not believe the window alone – `scrinium tool mytool <action>` shows exactly
-what the function returned, including the error text and the exit code.
-
-### 9. Iterate
+### 9. Test it locally
 
 ```console
-$ scrinium tools remove mytool --purge   # throw the old copy away
-$ scrinium tools pack ./mytool --version 1.0.1
-$ scrinium tools install ./mytool.tool
+$ scrinium catalog install ./mytool.tool
+installed mytool 1.0.0 (file), enabled
+$ scrinium tool mytool
+$ scrinium run mytool
+$ scrinium run mytool dry
+$ scrinium run mytool action=hello
+$ scrinium run mytool --json
+$ scrinium catalog uninstall mytool --purge
 ```
 
-Without `--purge` the folder stays and the install refuses with
-`already_installed` – that is the safe default, not an error.
+Test the file a user will download, not the folder you wrote. Test one error path
+too: hand `run_action` a key that does not exist and read the line. Do not believe
+the window alone - the console shows the exact text, the error flag and the exit
+code.
+
+Installing over an existing id replaces the folder, so iterating is: change, pack,
+install, run. `catalog uninstall <id>` keeps the folder for a look, `--purge` is the
+clean cut.
 
 ---
 
 ## Step by step: publish it in SCR_index
 
-`SCR_index` is nothing more than a repository with one file:
-`catalog.json`. Every tool in it is one entry together with a GitHub release
-that carries the `.tool` file.
+`SCR_index` is a repository with one file: `catalog.json`. Each tool is one entry
+plus a GitHub release that carries the `.tool` file.
 
 ### 1. Put the tool in its own repository
 
 One tool, one repository, so the release asset has a stable home:
 
 ```console
-$ cd ~/Dokumente/GitHub/mytool
-$ git init
-$ git add .
-$ git commit -m "tool: first version"
 $ export PATH=$HOME/.local/bin:$PATH
 $ gh auth setup-git
-$ gh repo create YourName/mytool --public --source=. --push
+$ gh repo create YourName/SCR_mytool --public --source=. --push
 ```
+
+The repository README follows `SCR_index/TOOL_README.md`.
 
 ### 2. Build the release file
 
@@ -508,27 +488,23 @@ $ gh repo create YourName/mytool --public --source=. --push
 $ scrinium tools pack ./mytool --out ./dist/mytool.tool --version 1.0.0
 ```
 
-The asset name must be `<id>.tool`. Scrinium builds the download link from
-`repo`, the tag and the asset name – a renamed asset breaks every install.
+The asset name has to be `<id>.tool`. Scrinium builds the download link from `repo`,
+the tag and the asset name, so a renamed asset breaks every install.
 
 ### 3. Create the release
 
 ```console
-$ gh release create v1.0.0 ./dist/mytool.tool \
-    --title "mytool 1.0.0" \
-    --notes "First release."
+$ gh release create v1.0.0 ./dist/mytool.tool --title "mytool 1.0.0" --notes "First release."
 ```
 
-The tag is `v` + the version, because Scrinium downloads from
-`https://github.com/<repo>/releases/download/v<version>/<id>.tool`.
-
-Check the link in a browser once. If it downloads, the entry will work.
+The tag is `v` + the version, because Scrinium reads
+`https://github.com/<repo>/releases/download/v<version>/<id>.tool`. Check that link
+in a browser once; if it downloads, the entry will work.
 
 ### 4. Add one entry to `SCR_index/catalog.json`
 
 ```console
-$ cd ~/Dokumente/GitHub/SCR_index
-$ git pull
+$ cd ~/Dokumente/GitHub/SCR_index && git pull
 ```
 
 ```json
@@ -541,7 +517,7 @@ $ git pull
       "version": "1.0.0",
       "description": "One sentence about what it does.",
       "author": "Your Name",
-      "repo": "YourName/mytool",
+      "repo": "YourName/SCR_mytool",
       "asset": "mytool.tool"
     }
   ]
@@ -549,14 +525,14 @@ $ git pull
 ```
 
 | Field | Required | Meaning |
-| --- | --- | --- |
-| `id` | yes | must match the id inside `tool.json` |
+|---|---|---|
+| `id` | yes | must match the id in `tool.json` |
 | `name` | yes | shown in `scrinium catalog` |
 | `version` | yes | must match the release tag |
 | `description` | no | one sentence, shown in the list |
 | `author` | no | your name |
 | `repo` | yes | `owner/repository` on GitHub |
-| `asset` | yes | file name of the release asset |
+| `asset` | yes | file name of the release asset, not a path |
 
 Add your entry to the existing `tools` array, do not replace the others.
 
@@ -570,48 +546,51 @@ $ git push -u origin tool/mytool
 $ gh pr create --title "catalog: add mytool" --body "New tool, release v1.0.0 is up."
 ```
 
+One entry per pull request, nothing else in it.
+
 ### 6. Check the result as a user
 
-Before you tell anybody, install your own tool the way a stranger would:
-
 ```console
-$ scrinium catalog list
-  ID      VERSION  STATE      NAME
-  mytool  1.0.0    available  My Tool
+$ scrinium catalog update
+$ scrinium catalog desc mytool
 $ scrinium catalog install mytool
-installed mytool 1.0.0 (catalogue), enabled
-$ scrinium tool mytool
+$ scrinium run mytool
 ```
 
-If that works on a clean machine, the publication is done.
+If step 4 fails, the asset name and the catalogue `asset` disagree. If your text
+never appears in your language, `language/<code>.py` is missing from the package.
 
 ### 7. Ship updates
 
-1. Bump `version` in `tool.json`.
+1. Raise `version` in `tool.json`.
 2. Build the package with the same version.
 3. `gh release create v1.0.1 ./dist/mytool.tool …`
-4. Change `version` in `catalog.json`, open a new pull request.
+4. Raise `version` in `catalog.json`, open a new pull request.
 
-Never edit an existing release asset in place: users compare versions, and a
-changed file under an old tag looks like a broken download.
+Never edit an existing release asset in place: users compare versions, and a changed
+file under an old tag looks like a broken download.
 
 ---
 
 ## Checklist before you publish
 
-- [ ] `tool.json` has `id`, `name`, `version`; `id` is lowercase without spaces.
-- [ ] `__init__.py` defines `NAME` and `start()`.
-- [ ] `start()` always returns a dict with a non-empty `text`.
-- [ ] `check()` returns `(False, "why")` instead of raising an exception.
-- [ ] No absolute paths, no writes outside the user's folder, no network unless the tool needs it.
-- [ ] Only allowed file types inside the folder (`.py .json .md .txt .svg .png .ico .csv`).
-- [ ] Package below 8 MB.
-- [ ] Tested with `scrinium tools install`, `scrinium tool <id> start` and `scrinium tools remove`.
-- [ ] Release asset is named `<id>.tool` and the tag is `v<version>`.
-- [ ] `catalog.json` entry matches id and version exactly.
+- [ ] `tool.json` has `id`, `name`, `version`; `id` is lowercase, no spaces.
+- [ ] `id` is the same in the folder name, `tool.json` and `catalog.json`.
+- [ ] `version` is the same in `tool.json` and `catalog.json`.
+- [ ] `__init__.py` defines `start()`, and every result has a non-empty `text`.
+- [ ] `check()` answers `(False, "why")` instead of raising an exception.
+- [ ] `scrinium tools pack` and `scrinium catalog install` both worked on the file.
+- [ ] `run <id>`, `run <id> dry` and one `action=` were tried.
+- [ ] Every visible text is a key, in `en.py` **and** `de.py`.
+- [ ] No German identifier, no German comment anywhere in the code.
+- [ ] Only allowed file types in the folder, package below 8 MB.
+- [ ] Release asset is `<id>.tool`, tag is `v<version>`.
+- [ ] No absolute paths, no writes outside the folder the user gave, no network
+      unless the tool needs it.
 
 ---
 
 ## License
 
-GNU Affero General Public License v3.0, see [LICENSE](LICENSE).
+GNU Affero General Public License v3.0 (AGPL-3.0), see [LICENSE](LICENSE).
+Copyright (c) 2026 Justin Case.
