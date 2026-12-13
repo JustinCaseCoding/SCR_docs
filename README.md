@@ -63,10 +63,13 @@ wheel from the release into it, and drops one launcher in `~/.local/bin`. To
 take it off again: `sh install.sh --uninstall`. If `~/.local/bin` is not on your
 `PATH`, the script tells you the full path to the launcher.
 
-Windows: `v0.0.3-beta.1` still carries `scrinium.exe`, but that binary was built
-in September from the code that became Scrinium, so its console is the old one
-(flags, `--lang`). This alpha has no Windows build yet (issue #2), so on Windows
-you get the September exe or nothing.
+Windows: take `Scrinium.exe` from the same release and double-click it, no install
+step and no Python needed. `Scrinium-Setup.exe` is the same exe with a start menu
+entry and an uninstaller. Both come off the `windows-latest` runner in CI and
+both are unsigned, so Windows asks "unknown publisher" - **More info** ->
+**Run anyway**. They have not been clicked through yet (issue #2), so treat the
+first run as a test. The older `v0.0.3-beta.1` still carries the September sorter
+exe; that one is not Scrinium.
 
 Then:
 
