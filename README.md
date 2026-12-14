@@ -59,9 +59,11 @@ $ scrinium help
 ```
 
 It creates a private environment in `~/.local/share/scrinium`, installs the
-wheel from the release into it, and drops one launcher in `~/.local/bin`. To
-take it off again: `sh install.sh --uninstall`. If `~/.local/bin` is not on your
-`PATH`, the script tells you the full path to the launcher.
+wheel from the newest published release into it, and drops one launcher in
+`~/.local/bin`. `sh install.sh --release v0.1.0-alpha.1` takes that release
+instead of the newest. To take it off again: `sh install.sh --uninstall`. If
+`~/.local/bin` is not on your `PATH`, the script tells you the full path to the
+launcher.
 
 Windows: take `Scrinium.exe` from the same release and double-click it, no install
 step and no Python needed. `Scrinium-Setup.exe` is the same exe with a start menu
