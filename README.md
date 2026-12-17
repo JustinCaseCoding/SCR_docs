@@ -65,14 +65,18 @@ instead of the newest. To take it off again: `sh install.sh --uninstall`. If
 `~/.local/bin` is not on your `PATH`, the script tells you the full path to the
 launcher.
 
-Windows: take `scrinium_x86_64_portable.exe` from the same release and
-double-click it, no install step and no Python needed. It comes off the
-`windows-latest` runner in CI and is unsigned, so Windows asks "unknown
-publisher" - **More info** -> **Run anyway**. The second name in the release,
-`scrinium_x86_64_installer.exe`, is the setup; it is not attached right now
-because the alpha.1 setup showed nothing and installed nothing visible (issue
-#33). The older `v0.0.3-beta.1` asset names are different; that release carries
-the September sorter exe and is not Scrinium.
+Windows: `v0.1.0-alpha.2` carries one `Scrinium.exe` - one window app, no
+install step, no Python needed. It comes off the `windows-latest` runner in CI
+and is unsigned, so Windows asks "unknown publisher" - **More info** ->
+**Run anyway**. The next pre-release renames the pair to
+`scrinium_x86_64_portable.exe` and `scrinium_x86_64_installer.exe` (architecture
+first, kind second). The setup copies the portable exe into
+`%LOCALAPPDATA%\Programs\Scrinium`, shows a summary when it is done, adds a
+Start menu entry and an uninstall entry under HKCU and starts the app.
+`scrinium_x86_64_portable.exe --uninstall` removes the entries and the folder
+again (it retries until the exe has exited). Neither exe is attached to
+alpha.2; the older `v0.0.3-beta.1` asset names are different and that release
+carries the September sorter exe and is not Scrinium.
 
 Then:
 
