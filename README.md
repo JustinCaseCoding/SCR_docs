@@ -39,8 +39,8 @@ the code is right and this file is the bug.
 | `scrinium` | The host: window, console, installer, language tables |
 | `SCR_index` | The catalogue: one entry per published tool |
 | `SCR_docs` | This document |
-| `SCR_downloads` | One tool: sort the downloads folder |
-| `SCR_screenshots` | One tool: rename screenshots (not started) |
+| `SCR_downloads` | One tool: sort the downloads folder (3.0.0 rewrite, release pending) |
+| `SCR_screenshots` | One tool: rename screenshots by date and OCR label (1.0.0 source ready, release pending) |
 
 `scrinium` contains no tool. `SCR_downloads` contains no host code. That separation
 is the point of the project.
@@ -76,7 +76,10 @@ Start menu entry and an uninstall entry under HKCU and starts the app.
 `scrinium_x86_64_portable.exe --uninstall` removes the entries and the folder
 again (it retries until the exe has exited). Neither exe is attached to
 alpha.2; the older `v0.0.3-beta.1` asset names are different and that release
-carries the September sorter exe and is not Scrinium.
+carries the September sorter exe and is not Scrinium. Both exes carry a Windows
+version resource; the build has a signing step that signs both files with
+`signtool` as soon as the repository secrets `WINDOWS_PFX_BASE64` and
+`WINDOWS_PFX_PASSWORD` are set. Without a certificate the exes stay unsigned.
 
 Then:
 
