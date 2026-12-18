@@ -39,8 +39,8 @@ the code is right and this file is the bug.
 | `scrinium` | The host: window, console, installer, language tables |
 | `SCR_index` | The catalogue: one entry per published tool |
 | `SCR_docs` | This document |
-| `SCR_downloads` | One tool: sort the downloads folder (3.0.0 rewrite, release pending) |
-| `SCR_screenshots` | One tool: rename screenshots by date and OCR label (1.0.0 source ready, release pending) |
+| `SCR_downloads` | One tool: sort the downloads folder |
+| `SCR_screenshots` | One tool: rename screenshots (not started) |
 
 `scrinium` contains no tool. `SCR_downloads` contains no host code. That separation
 is the point of the project.
@@ -49,37 +49,35 @@ is the point of the project.
 
 ## Quick start
 
-Scrinium **0.1.0-alpha.2** is published as a pre-release. There is no
+Scrinium **0.1.0-alpha.3** is published as a pre-release. There is no
 double-click installer for Linux yet; one script does the work, without sudo
 and without touching the system python:
 
 ```console
-$ curl -fsSL https://github.com/JustinCaseCoding/scrinium/releases/download/v0.1.0-alpha.2/install.sh | sh
+$ curl -fsSL https://github.com/JustinCaseCoding/scrinium/releases/download/v0.1.0-alpha.3/install.sh | sh
 $ scrinium help
 ```
 
 It creates a private environment in `~/.local/share/scrinium`, installs the
 wheel from the newest published release into it, and drops one launcher in
-`~/.local/bin`. `sh install.sh --release v0.1.0-alpha.2` takes that release
+`~/.local/bin`. `sh install.sh --release v0.1.0-alpha.3` takes that release
 instead of the newest. To take it off again: `sh install.sh --uninstall`. If
 `~/.local/bin` is not on your `PATH`, the script tells you the full path to the
 launcher.
 
-Windows: `v0.1.0-alpha.2` carries one `Scrinium.exe` - one window app, no
-install step, no Python needed. It comes off the `windows-latest` runner in CI
-and is unsigned, so Windows asks "unknown publisher" - **More info** ->
-**Run anyway**. The next pre-release renames the pair to
-`scrinium_x86_64_portable.exe` and `scrinium_x86_64_installer.exe` (architecture
-first, kind second). The setup copies the portable exe into
-`%LOCALAPPDATA%\Programs\Scrinium`, shows a summary when it is done, adds a
-Start menu entry and an uninstall entry under HKCU and starts the app.
-`scrinium_x86_64_portable.exe --uninstall` removes the entries and the folder
-again (it retries until the exe has exited). Neither exe is attached to
-alpha.2; the older `v0.0.3-beta.1` asset names are different and that release
-carries the September sorter exe and is not Scrinium. Both exes carry a Windows
-version resource; the build has a signing step that signs both files with
-`signtool` as soon as the repository secrets `WINDOWS_PFX_BASE64` and
-`WINDOWS_PFX_PASSWORD` are set. Without a certificate the exes stay unsigned.
+Windows: `v0.1.0-alpha.3` carries `scrinium_x86_64_portable.exe` (one window
+app, no install step, no Python needed) and `scrinium_x86_64_installer.exe`
+(setup carrying the portable exe). Both come off the `windows-latest` runner in
+CI and carry a Windows version resource. They are unsigned, so Windows asks
+"unknown publisher" - **More info** -> **Run anyway**. The setup copies the
+portable exe into `%LOCALAPPDATA%\Programs\Scrinium`, shows a summary when it
+is done, adds a Start menu entry and an uninstall entry under HKCU and starts
+the app. `scrinium_x86_64_portable.exe --uninstall` removes the entries and the
+folder again (it retries until the exe has exited). The build has a signing
+step that signs both files with `signtool` as soon as the repository secrets
+`WINDOWS_PFX_BASE64` and `WINDOWS_PFX_PASSWORD` are set; without a certificate
+the exes stay unsigned. The older `v0.1.0-alpha.2` carried `Scrinium.exe` and
+`v0.0.3-beta.1` still carries the September sorter exe, not Scrinium.
 
 Then:
 
