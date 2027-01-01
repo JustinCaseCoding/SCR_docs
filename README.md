@@ -57,23 +57,23 @@ They are captured headlessly (no visible window) with
 
 ## Quick start
 
-Scrinium **0.4.0-alpha.8** is published as a pre-release. There is no
+Scrinium **0.4.0-alpha.9** is published as a pre-release. There is no
 double-click installer for Linux yet; one script does the work, without sudo
 and without touching the system python:
 
 ```console
-$ curl -fsSL https://github.com/JustinCaseCoding/scrinium/releases/download/v0.4.0-alpha.8/install.sh | sh
+$ curl -fsSL https://github.com/JustinCaseCoding/scrinium/releases/download/v0.4.0-alpha.9/install.sh | sh
 $ scrinium help
 ```
 
 It creates a private environment in `~/.local/share/scrinium`, installs the
 wheel from the newest published release into it, and drops one launcher in
-`~/.local/bin`. `sh install.sh --release v0.4.0-alpha.8` takes that release
+`~/.local/bin`. `sh install.sh --release v0.4.0-alpha.9` takes that release
 instead of the newest. To take it off again: `sh install.sh --uninstall`. If
 `~/.local/bin` is not on your `PATH`, the script tells you the full path to the
 launcher.
 
-Windows: `v0.4.0-alpha.8` carries `scrinium_x86_64_portable.exe` (one window
+Windows: `v0.4.0-alpha.9` carries `scrinium_x86_64_portable.exe` (one window
 app, no install step, no Python needed) and `scrinium_x86_64_installer.exe`
 (setup carrying the portable exe). Both come off the `windows-latest` runner in
 CI and carry a Windows version resource. They are unsigned, so Windows asks
