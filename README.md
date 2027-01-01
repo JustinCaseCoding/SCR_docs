@@ -87,6 +87,7 @@ $ scrinium run dry                   what they would do, change nothing
 $ scrinium catalog list              what can be installed, merged with what is here
 $ scrinium catalog install mytool    from the catalogue
 $ scrinium catalog install ./m.tool  from a file you built
+$ scrinium catalog upgrade           installed tools to the catalogue version
 $ scrinium tool mytool               the settings that tool declares
 $ scrinium run mytool action=hello   one button of one tool
 $ scrinium settings language=de      switch the whole app to German
@@ -109,6 +110,7 @@ words, and the only flags left are `--json` and `--version`.
 | Path | Holds |
 |---|---|
 | `~/.config/scrinium/config.json` | language, theme, gui, the tools the user added |
+| `~/.config/scrinium/config.json.broken` | a malformed config parked here before the next save instead of being overwritten |
 | `~/.config/scrinium/tools/<id>/` | an installed tool, unpacked |
 | `~/.config/scrinium/tools/<id>.json` | the values the user set for that tool |
 | `~/.config/scrinium/cache/` | catalogue copy and downloaded packages |
@@ -128,11 +130,12 @@ words, and the only flags left are `--json` and `--version`.
   run [dry] [ID] [action=KEY] [key=value]                 run one tool or every enabled tool; dry shows a preview
   settings [key value | key=value] [--json]               show or change language, theme and gui
   catalog list [all|enabled|disabled|available] [--json]  the catalogue merged with what is installed
-  catalog install <ID | FILE.tool>                        install a tool
+  catalog install <ID | FILE.tool> [--confirm]            install a tool, confirming a replacement
+  catalog upgrade [ID] [--json]                           update installed tools to the catalogue version
   catalog uninstall <ID> [--purge]                        remove a tool
   catalog enable|disable <ID>                             switch a tool on or off
   catalog desc <ID> [--json]                              one entry in detail
-  catalog update                                          refresh the catalogue from the network
+  catalog update                                          force-refresh the catalogue from the network
   catalog cache                                           packages kept for offline installs
   tool <ID> [--json]                                      the settings a tool declares
   tool <ID> key=value                                     store one setting, run nothing
@@ -160,10 +163,13 @@ $ scrinium run mytool action=hello   one tool, run_action("hello")
 $ scrinium run mytool folder=/tmp/x  one declared setting, this run only
 ```
 
-Values are read as Python literals where that works: `1`, `true`, `[1, 2]`, `'a b'`
-arrive with the type the tool declared. A word the tool did not declare is refused
-with exit `2` and **nothing runs** - every tool is checked before the first one
-starts, so a typo never leaves you with half the work done.
+Values are cast to the type the tool declared in `SETTINGS`: `limit=5` arrives as
+an integer, `dry=yes`, `true`, `on`, `1` (and `y`/`t`) as true, `no`/`off`/`0`/`false` as
+false, and lists or dicts are read as Python literals. Plain strings are taken
+literally (`file=.zip` stores `.zip`; quotes around a plain string are kept). A word
+the tool did not declare is refused with exit `2` and **nothing runs** - every tool
+is checked before the first one starts, so a typo never leaves you with half the
+work done.
 
 ### `scrinium settings` - the app itself
 
@@ -196,7 +202,8 @@ reports it: after `settings lang de` the table you are reading is German.
 ### `scrinium catalog` - what can be installed
 
 `list` merges the catalogue with the disk, so an installed tool appears even with
-no network. `STATE` is:
+no network. The catalogue is fetched online first; only when that fails does the
+last copy on disk get used. `STATE` is:
 
 * `enabled` - on disk, runs with a bare `scrinium run`
 * `disabled` - on disk, switched off
@@ -212,6 +219,8 @@ $ scrinium catalog list available
 $ scrinium catalog desc mytool
 $ scrinium catalog install mytool
 $ scrinium catalog install ./mytool.tool
+$ scrinium catalog upgrade
+$ scrinium catalog upgrade mytool
 $ scrinium catalog disable mytool
 $ scrinium catalog enable mytool
 $ scrinium catalog uninstall mytool           keep the folder
@@ -224,7 +233,14 @@ A tool answers to its id and to its repo name (`SCR_downloads`), case does not
 matter. A name that matches nothing prints the known ids.
 
 An install checks the manifest, unpacks the zip, and only then may the tool be
-started. Nothing from the package runs during installation.
+started. Nothing from the package runs during installation. The package manifest
+id must match the requested catalogue row, and replacing an installed tool asks
+first (`--confirm` in the console, a confirmation dialog in the window). A
+catalogue row may pin a release `tag` and carry a `sha256`; the download is
+verified against it before anything is unpacked. `catalog upgrade` prints
+`old -> new` for every tool it updates; `--json` returns
+`{"updated": n, "tools": [...], "failed": [...]}`. Installed rows in both windows
+keep an Update button instead of being greyed out.
 
 ### `scrinium tool` - one tool, without running it
 
@@ -288,11 +304,14 @@ for a restart and leaves `~/.config/scrinium/` and installed tools untouched.
 |---|---|
 | `catalog update` | `catalog list`, `desc`, `cache` |
 | `catalog install <id>` | `catalog install <file.tool>` |
+| `catalog upgrade` | `catalog uninstall`, `enable`, `disable` |
 | `update check`, `update` | `run`, `settings`, `tool`, `path`, `commands`, `help`, `window` |
 
 Installing from an id downloads the release file once and keeps it, so the same
-install runs from `cache/` the next time. With no network, `catalog update` exits
-`1` and keeps the copy it had.
+version can be installed offline later. The cache only satisfies the exact version
+the catalogue lists; a different cached version is never substituted. With no
+network, `catalog update` exits `1` and keeps the copy it had, while `catalog list`
+silently falls back to the disk copy.
 
 The window is self-contained: no font, icon or script from a third-party server, no
 Google Fonts, no CDN. Text is drawn with fonts the system already has
@@ -605,6 +624,8 @@ $ cd ~/projects/SCR_index && git pull
 | `author` | no | your name |
 | `repo` | yes | `owner/repository` on GitHub |
 | `asset` | yes | file name of the release asset, not a path |
+| `sha256` | no | hex SHA-256 of the asset; the download is verified before unpacking |
+| `tag` | no | release tag to use instead of `releases/latest` (for example `v1.0.0`) |
 
 Add your entry to the existing `tools` array, do not replace the others.
 
