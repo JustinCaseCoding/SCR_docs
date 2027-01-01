@@ -272,14 +272,15 @@ $ scrinium update          pulls it: a git checkout is fast-forwarded, Windows r
 ```
 
 `check` changes nothing. `update` exits `0` when it worked and `1` when it did
-not; on a system that is neither a git checkout nor Windows it says so and
-stops, instead of pretending.
+not. On Linux and macOS a wheel installation updates its own Python environment
+with the release wheel (`pip install --force-reinstall --no-deps`), a Git
+checkout is fast-forwarded and Windows runs the setup. After a wheel or pull
+update, restart Scrinium so the new version is loaded.
 
 Both settings windows (Material and Legacy) carry the same updater card. It
-checks GitHub on click and installs where `scrinium update` can: a git checkout
-is fast-forwarded, Windows runs the setup, a Linux wheel shows the reinstall
-hint. Closing the window is never needed for the check; a successful pull or
-install asks for a restart.
+checks GitHub on click and installs through the same three paths: a Windows
+setup, a Git fast-forward or the current venv's wheel. A successful update asks
+for a restart and leaves `~/.config/scrinium/` and installed tools untouched.
 
 ### What needs the network, what does not
 
