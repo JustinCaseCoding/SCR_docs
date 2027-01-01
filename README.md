@@ -49,23 +49,23 @@ is the point of the project.
 
 ## Quick start
 
-Scrinium **0.2.0-alpha.5** is published as a pre-release. There is no
+Scrinium **0.3.0-alpha.6** is published as a pre-release. There is no
 double-click installer for Linux yet; one script does the work, without sudo
 and without touching the system python:
 
 ```console
-$ curl -fsSL https://github.com/JustinCaseCoding/scrinium/releases/download/v0.2.0-alpha.5/install.sh | sh
+$ curl -fsSL https://github.com/JustinCaseCoding/scrinium/releases/download/v0.3.0-alpha.6/install.sh | sh
 $ scrinium help
 ```
 
 It creates a private environment in `~/.local/share/scrinium`, installs the
 wheel from the newest published release into it, and drops one launcher in
-`~/.local/bin`. `sh install.sh --release v0.2.0-alpha.5` takes that release
+`~/.local/bin`. `sh install.sh --release v0.3.0-alpha.6` takes that release
 instead of the newest. To take it off again: `sh install.sh --uninstall`. If
 `~/.local/bin` is not on your `PATH`, the script tells you the full path to the
 launcher.
 
-Windows: `v0.2.0-alpha.5` carries `scrinium_x86_64_portable.exe` (one window
+Windows: `v0.3.0-alpha.6` carries `scrinium_x86_64_portable.exe` (one window
 app, no install step, no Python needed) and `scrinium_x86_64_installer.exe`
 (setup carrying the portable exe). Both come off the `windows-latest` runner in
 CI and carry a Windows version resource. They are unsigned, so Windows asks
@@ -90,6 +90,7 @@ $ scrinium catalog install ./m.tool  from a file you built
 $ scrinium tool mytool               the settings that tool declares
 $ scrinium run mytool action=hello   one button of one tool
 $ scrinium settings language=de      switch the whole app to German
+$ scrinium settings gui legacy       use the classic window instead of Material
 $ scrinium help                      every command, and what it does
 $ scrinium update check              is there a newer Scrinium?
 ```
@@ -107,7 +108,7 @@ words, and the only flags left are `--json` and `--version`.
 
 | Path | Holds |
 |---|---|
-| `~/.config/scrinium/config.json` | language, theme, the tools the user added |
+| `~/.config/scrinium/config.json` | language, theme, gui, the tools the user added |
 | `~/.config/scrinium/tools/<id>/` | an installed tool, unpacked |
 | `~/.config/scrinium/tools/<id>.json` | the values the user set for that tool |
 | `~/.config/scrinium/cache/` | catalogue copy and downloaded packages |
@@ -125,7 +126,7 @@ words, and the only flags left are `--json` and `--version`.
 ```
   COMMAND                                                 WHAT IT DOES
   run [dry] [ID] [action=KEY] [key=value]                 run one tool or every enabled tool; dry shows a preview
-  settings [key value | key=value] [--json]               show or change language and theme
+  settings [key value | key=value] [--json]               show or change language, theme and gui
   catalog list [all|enabled|disabled|available] [--json]  the catalogue merged with what is installed
   catalog install <ID | FILE.tool>                        install a tool
   catalog uninstall <ID> [--purge]                        remove a tool
@@ -172,12 +173,15 @@ Only the host's own values are here. A tool's settings are not:
 |---|---|---|
 | `language` | `en`, `de` | console and window language |
 | `theme` | `system`, `light`, `dark` | window appearance |
+| `gui` | `modern`, `legacy` | window interface; `modern` is the default Material 3 window |
 | `tools` | - | read-only count of installed tools |
 
 ```console
 $ scrinium settings
 $ scrinium settings language=de
 $ scrinium settings theme dark
+$ scrinium settings gui legacy
+$ scrinium settings gui modern
 $ scrinium settings --json
 ```
 
@@ -270,6 +274,12 @@ $ scrinium update          pulls it: a git checkout is fast-forwarded, Windows r
 `check` changes nothing. `update` exits `0` when it worked and `1` when it did
 not; on a system that is neither a git checkout nor Windows it says so and
 stops, instead of pretending.
+
+Both settings windows (Material and Legacy) carry the same updater card. It
+checks GitHub on click and installs where `scrinium update` can: a git checkout
+is fast-forwarded, Windows runs the setup, a Linux wheel shows the reinstall
+hint. Closing the window is never needed for the check; a successful pull or
+install asks for a restart.
 
 ### What needs the network, what does not
 
