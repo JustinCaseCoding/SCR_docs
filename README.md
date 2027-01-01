@@ -40,10 +40,18 @@ the code is right and this file is the bug.
 | `SCR_index` | The catalogue: one entry per published tool |
 | `SCR_docs` | This document |
 | `SCR_downloads` | One tool: sort the downloads folder |
-| `SCR_screenshots` | One tool: rename screenshots (not started) |
+| `SCR_screenshots` | One tool: rename screenshots with dates, labels and OCR/Gemma modes |
+| `SCR_testtool` | Test tool: exercises the tool contract end to end |
 
 `scrinium` contains no tool. `SCR_downloads` contains no host code. That separation
 is the point of the project.
+
+### Screenshots
+
+Nine screenshots of the Material and classic windows live in
+[`scrinium/docs/screenshots`](https://github.com/JustinCaseCoding/scrinium/tree/main/docs/screenshots).
+They are captured headlessly (no visible window) with
+`node scripts/capture_screenshots.mjs` from a Scrinium checkout.
 
 ---
 
@@ -180,6 +188,9 @@ Only the host's own values are here. A tool's settings are not:
 | `language` | `en`, `de` | console and window language |
 | `theme` | `system`, `light`, `dark` | window appearance |
 | `gui` | `modern`, `legacy` | window interface; `modern` is the default Material 3 window |
+| `console_on_start` | `on`, `off`, `last` | whether the console starts open |
+| `console_width` | 0-1200 | saved console width/height, 0 means default |
+| `simple_view` | `on`, `off` | hide sidebar and console for a focused window |
 | `tools` | - | read-only count of installed tools |
 
 ```console
@@ -188,6 +199,10 @@ $ scrinium settings language=de
 $ scrinium settings theme dark
 $ scrinium settings gui legacy
 $ scrinium settings gui modern
+$ scrinium settings console_on_start last
+$ scrinium settings simple_view on
+$ scrinium settings export backup.toolcfg
+$ scrinium settings import backup.toolcfg
 $ scrinium settings --json
 ```
 
@@ -437,6 +452,13 @@ reason belongs in it.
 never mixes into the result text.
 
 ### 5. Add the optional functions
+
+`SETTINGS` and `COMMANDS` are documented in
+[`scrinium/docs/tool_api.md`](https://github.com/JustinCaseCoding/scrinium/blob/main/docs/tool_api.md).
+The same file covers optional `progress(done, total)` and `cancelled()`
+callbacks for long runs, `MACROS` (named command sequences) and the full
+`ui()` component list including the `rulelist` component and SVG charts with
+click-to-command.
 
 You do not have to implement any of these except `start()`.
 
